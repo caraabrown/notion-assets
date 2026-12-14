@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>10-Year Legal Career Cash Flow Simulator</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  :root { --bg: #191919; --card: #222222; --text: #f1f1f1; --muted: #9b9b9b; --accent: #10b981; --border: #333; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 20px; }
+  .wrap { max-width: 960px; margin: 0 auto; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 24px; }
+  h2 { margin: 0 0 4px; font-size: 1.25rem; }
+  p.sub { margin: 0 0 20px; color: var(--muted); font-size: 0.9rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 20px; }
+  .ctrl { background: #1b1b1b; padding: 12px; border-radius: 8px; border: 1px solid var(--border); }
+  .ctrl label { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; }
+  .ctrl label span { color: var(--text); font-weight: 600; }
+  input[type=range] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 18px; }
+  .kpi { background: #1b1b1b; padding: 14px; border-radius: 8px; border: 1px solid var(--border); text-align: center; }
+  .kpi .lbl { font-size: 0.78rem; color: var(--muted); }
+  .kpi .val { font-size: 1.2rem; font-weight: 700; margin-top: 4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h2>10-Year Cumulative Net Cash Flow: CA Apprenticeship vs. Law School</h2>
+  <p class="sub">After-tax earnings minus tuition, State Bar fees, and $150k loan payments from Year 1 of training</p>
+  <div class="grid">
+    <div class="ctrl"><label>Law School Loan <span id="v_loan">$150,000</span></label><input id="loan" type="range" min="50000" max="350000" step="5000" value="150000"></div>
+    <div class="ctrl"><label>Interest Rate <span id="v_rate">7.5%</span></label><input id="rate" type="range" min="3" max="12" step="0.25" value="7.5"></div>
+    <div class="ctrl"><label>Apprentice Salary (Yrs 1–4) <span id="v_app">$95,000</span></label><input id="app" type="range" min="65000" max="130000" step="5000" value="95000"></div>
+    <div class="ctrl"><label>Boutique Atty (Yr 5+) <span id="v_bout">$155,000</span></label><input id="bout" type="range" min="115000" max="225000" step="5000" value="155000"></div>
+    <div class="ctrl"><label>BigLaw Comp (Yr 4+) <span id="v_big">$260,000</span></label><input id="big" type="range" min="225000" max="350000" step="5000" value="260000"></div>
+  </div>
+  <canvas id="chart" height="115"></canvas>
+  <div class="kpis">
+    <div class="kpi"><div class="lbl">CA Apprenticeship (10-Yr Net)</div><div class="val" id="k_app" style="color:#10b981">$0</div></div>
+    <div class="kpi"><div class="lbl">Law School → BigLaw (10-Yr Net)</div><div class="val" id="k_big" style="color:#3b82f6">$0</div></div>
+    <div class="kpi"><div class="lbl">Law School → Mid-Size (10-Yr Net)</div><div class="val" id="k_mid" style="color:#f59e0b">$0</div></div>
+  </div>
+</div>
+<script>
+  const fmt = n => '$' + Math.round(n).toLocaleString();
+  const ctx = document.getElementById('chart').getContext('2d');
+  const chart = new Chart(ctx, {
+    type: 'line',
+    data: { labels: [1,2,3,4,5,6,7,8,9,10].map(y => 'Yr ' + y), datasets: [
+      { label: 'CA Apprenticeship ($0 Debt)', borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.12)', fill: true, tension: 0.25, data: [] },
+      { label: 'Law School → BigLaw', borderColor: '#3b82f6', tension: 0.25, data: [] },
+      { label: 'Law School → Mid-Size', borderColor: '#f59e0b', tension: 0.25, data: [] }
+    ]},
+    options: { responsive: true, plugins: { legend: { labels: { color: '#e5e5e5' } } }, scales: {
+      x: { ticks: { color: '#9b9b9b' }, grid: { color: '#2b2b2b' } },
+      y: { ticks: { color: '#9b9b9b', callback: v => '$' + (v/1000) + 'k' }, grid: { color: '#2b2b2b' } }
+    }}
+  });
+  function update() {
+    const loan = +document.getElementById('loan').value;
+    const rate = +document.getElementById('rate').value;
+    const app = +document.getElementById('app').value;
+    const bout = +document.getElementById('bout').value;
+    const big = +document.getElementById('big').value;
+    document.getElementById('v_loan').textContent = fmt(loan);
+    document.getElementById('v_rate').textContent = rate.toFixed(2) + '%';
+    document.getElementById('v_app').textContent = fmt(app);
+    document.getElementById('v_bout').textContent = fmt(bout);
+    document.getElementById('v_big').textContent = fmt(big);
+    const dApp = [], dBig = [], dMid = [];
+    for (let t = 1; t <= 10; t++) {
+      dApp.push(t <= 4 ? (app * 0.72 - 3750) * t : (app * 0.72 - 3750) * 4 + (bout * 0.68) * (t - 4));
+      dBig.push(t <= 3 ? 11500 * t : 34500 + (big * 0.64) * (t - 3) - Math.min(loan * (1 + (rate/100) * 2.25), 42000 * (t - 3)));
+      dMid.push(t <= 3 ? 5000 * t : 15000 + (150000 * 0.69) * (t - 3) - Math.min(loan * (1 + (rate/100) * 5.6), 21372 * (t - 3)));
+    }
+    chart.data.datasets[0].data = dApp;
+    chart.data.datasets[1].data = dBig;
+    chart.data.datasets[2].data = dMid;
+    chart.update();
+    document.getElementById('k_app').textContent = fmt(dApp[9]);
+    document.getElementById('k_big').textContent = fmt(dBig[9]);
+    document.getElementById('k_mid').textContent = fmt(dMid[9]);
+  }
+  document.querySelectorAll('input').forEach(el => el.addEventListener('input', update));
+  update();
+</script>
+</body>
+</html>
